@@ -1,0 +1,21 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      URL: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/setup-arduino-cli@v2
+      - run: |
+          arduino-cli core update-index --additional-urls $URL
+          arduino-cli core install esp32:esp32@3.1.1 --additional-urls $URL
+          arduino-cli lib install "NimBLE-Arduino@2.2.3" "Adafruit GFX Library" "Adafruit ILI9341"
+          mkdir DMV_TECH_HUD_v1_7
+          cp DMV_TECH_HUD_v1_7.ino logo.h DMV_TECH_HUD_v1_7/
+          arduino-cli compile --fqbn esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=huge_app --output-dir out DMV_TECH_HUD_v1_7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: out/*.merged.bin
